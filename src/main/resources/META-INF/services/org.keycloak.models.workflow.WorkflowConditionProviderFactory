@@ -1,0 +1,7 @@
+io.github.mohcen.monoflow.condition.EmailDomainWorkflowConditionFactory
+io.github.mohcen.monoflow.condition.ConditionFactories$FieldLike
+io.github.mohcen.monoflow.condition.ConditionFactories$Flag
+io.github.mohcen.monoflow.condition.ConditionFactories$RequiredAction
+io.github.mohcen.monoflow.condition.ConditionFactories$Credential
+io.github.mohcen.monoflow.condition.ConditionFactories$CreatedWithin
+io.github.mohcen.monoflow.condition.ConditionFactories$CreatedOlderThan
