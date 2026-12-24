@@ -5,3 +5,5 @@ io.github.mohcen.monoflow.condition.ConditionFactories$RequiredAction
 io.github.mohcen.monoflow.condition.ConditionFactories$Credential
 io.github.mohcen.monoflow.condition.ConditionFactories$CreatedWithin
 io.github.mohcen.monoflow.condition.ConditionFactories$CreatedOlderThan
+io.github.mohcen.monoflow.condition.ConditionFactories$EventClient
+io.github.mohcen.monoflow.condition.ConditionFactories$EventDetail

@@ -15,13 +15,17 @@ public final class UserTemplate {
     }
 
     public static String render(String template, RealmModel realm, UserModel user, String eventName, boolean json) {
+        return render(template, realm, user, Users.EventInfo.named(eventName), json);
+    }
+
+    public static String render(String template, RealmModel realm, UserModel user, Users.EventInfo event, boolean json) {
         if (template == null) {
             return null;
         }
         Matcher m = VAR.matcher(template);
         StringBuilder out = new StringBuilder();
         while (m.find()) {
-            String value = resolve(m.group(1), realm, user, eventName);
+            String value = resolve(m.group(1), realm, user, event);
             if (json) {
                 value = jsonEscape(value);
             }
@@ -31,9 +35,12 @@ public final class UserTemplate {
         return out.toString();
     }
 
-    public static String resolve(String name, RealmModel realm, UserModel user, String eventName) {
+    public static String resolve(String name, RealmModel realm, UserModel user, Users.EventInfo event) {
         if (name.startsWith("attr.")) {
             return user == null ? "" : nz(user.getFirstAttribute(name.substring(5)));
+        }
+        if (name.startsWith("eventDetail.")) {
+            return nz(event.details().get(name.substring(12)));
         }
         return switch (name) {
             case "id" -> user == null ? "" : nz(user.getId());
@@ -46,7 +53,9 @@ public final class UserTemplate {
             case "enabled" -> user == null ? "" : String.valueOf(user.isEnabled());
             case "createdTimestamp" -> user == null || user.getCreatedTimestamp() == null ? "" : String.valueOf(user.getCreatedTimestamp());
             case "realm" -> realm == null ? "" : nz(realm.getName());
-            case "event" -> nz(eventName);
+            case "event" -> nz(event.name());
+            case "eventClient" -> nz(event.client());
+            case "eventIp" -> nz(event.ip());
             case "now" -> Instant.now().toString();
             default -> "";
         };
