@@ -62,6 +62,30 @@ public final class ConditionFactories {
         }
     }
 
+    public static class EventClient implements WorkflowConditionProviderFactory<WorkflowConditionProvider> {
+        @Override
+        public WorkflowConditionProvider create(KeycloakSession session, String param) {
+            return checked(new EventCondition(session, param, "event-client"));
+        }
+
+        @Override
+        public String getId() {
+            return "event-client";
+        }
+    }
+
+    public static class EventDetail implements WorkflowConditionProviderFactory<WorkflowConditionProvider> {
+        @Override
+        public WorkflowConditionProvider create(KeycloakSession session, String param) {
+            return checked(new EventCondition(session, param, "event-detail"));
+        }
+
+        @Override
+        public String getId() {
+            return "event-detail";
+        }
+    }
+
     public static class CreatedWithin implements WorkflowConditionProviderFactory<WorkflowConditionProvider> {
         @Override
         public WorkflowConditionProvider create(KeycloakSession session, String param) {
