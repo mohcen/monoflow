@@ -7,12 +7,18 @@ import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
+import java.nio.charset.StandardCharsets;
+import java.security.GeneralSecurityException;
 import java.time.Duration;
+import java.time.Instant;
+import java.util.HexFormat;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.function.Function;
+import javax.crypto.Mac;
+import javax.crypto.spec.SecretKeySpec;
 import org.keycloak.component.ComponentModel;
 import org.keycloak.models.KeycloakSession;
 import org.keycloak.models.RealmModel;
@@ -23,6 +29,7 @@ public class HttpCallStep extends UserStep {
 
     static final String HEADER = "header.";
     static final String HEADER_ENV = "header-env.";
+    static final String SIGN_ENV = "sign-env";
     static final String ENV_PREFIX = "MONOFLOW_";
     static final Set<String> METHODS = Set.of("GET", "POST", "PUT", "PATCH", "DELETE");
 
@@ -52,6 +59,16 @@ public class HttpCallStep extends UserStep {
         }
         String n = requested.trim();
         return n.startsWith(ENV_PREFIX) && n.length() > ENV_PREFIX.length() ? n : null;
+    }
+
+    static String signature(String secret, String timestamp, String body) {
+        try {
+            Mac mac = Mac.getInstance("HmacSHA256");
+            mac.init(new SecretKeySpec(secret.getBytes(StandardCharsets.UTF_8), "HmacSHA256"));
+            return "sha256=" + HexFormat.of().formatHex(mac.doFinal((timestamp + "." + body).getBytes(StandardCharsets.UTF_8)));
+        } catch (GeneralSecurityException e) {
+            throw new IllegalStateException(e);
+        }
     }
 
     @Override
@@ -89,7 +106,7 @@ public class HttpCallStep extends UserStep {
         }
         String contentType = config("content-type", "application/json");
         boolean json = contentType.toLowerCase(Locale.ROOT).contains("json");
-        String body = UserTemplate.render(config("body", ""), realm, user, Users.eventName(context), json);
+        String body = UserTemplate.render(config("body", ""), realm, user, Users.event(context), json);
         long timeout = Durations.toMillis(config("timeout", "5s"));
 
         HttpRequest.Builder req = HttpRequest.newBuilder(uri).timeout(Duration.ofMillis(timeout));
@@ -109,12 +126,23 @@ public class HttpCallStep extends UserStep {
                 }
                 req.header(k.substring(HEADER_ENV.length()), secret);
             } else if (k.startsWith(HEADER)) {
-                req.header(k.substring(HEADER.length()), UserTemplate.render(e.getValue().get(0), realm, user, Users.eventName(context), false));
+                req.header(k.substring(HEADER.length()), UserTemplate.render(e.getValue().get(0), realm, user, Users.event(context), false));
             }
         }
         boolean hasBody = !method.equals("GET") && !method.equals("DELETE");
         if (hasBody) {
             req.header("Content-Type", contentType);
+        }
+        String signer = config(SIGN_ENV, null);
+        if (signer != null) {
+            String name = envName(signer);
+            String secret = name == null ? null : env.apply(name);
+            if (secret == null || secret.isBlank()) {
+                throw new IllegalStateException(SIGN_ENV + " must name an env var that is set and starts with " + ENV_PREFIX);
+            }
+            String timestamp = String.valueOf(Instant.now().getEpochSecond());
+            req.header("X-Monoflow-Timestamp", timestamp);
+            req.header("X-Monoflow-Signature", signature(secret, timestamp, hasBody ? body : ""));
         }
         req.method(method, hasBody ? HttpRequest.BodyPublishers.ofString(body) : HttpRequest.BodyPublishers.noBody());
 

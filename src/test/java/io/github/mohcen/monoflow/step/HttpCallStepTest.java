@@ -30,4 +30,14 @@ class HttpCallStepTest {
         assertNull(HttpCallStep.envName("MONOFLOW_"));
         assertNull(HttpCallStep.envName(null));
     }
+
+    @Test
+    void signatureCoversTimestampAndBody() {
+        String signature = HttpCallStep.signature("secret", "1700000000", "{}");
+        assertTrue(signature.startsWith("sha256="));
+        assertEquals(71, signature.length());
+        assertEquals(signature, HttpCallStep.signature("secret", "1700000000", "{}"));
+        assertFalse(signature.equals(HttpCallStep.signature("secret", "1700000001", "{}")));
+        assertFalse(signature.equals(HttpCallStep.signature("other", "1700000000", "{}")));
+    }
 }

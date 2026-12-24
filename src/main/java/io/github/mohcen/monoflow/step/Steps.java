@@ -80,7 +80,7 @@ public final class Steps {
 
         @Override
         protected void run(WorkflowExecutionContext context, RealmModel realm, UserModel user) {
-            String event = Users.eventName(context);
+            Users.EventInfo event = Users.event(context);
             for (Map.Entry<String, List<String>> e : model.getConfig().entrySet()) {
                 if (RESERVED.contains(e.getKey()) || e.getValue() == null) {
                     continue;
@@ -100,7 +100,7 @@ public final class Steps {
 
         @Override
         protected void run(WorkflowExecutionContext context, RealmModel realm, UserModel user) {
-            String msg = UserTemplate.render(config("message", "workflow step for ${username}"), realm, user, Users.eventName(context), false);
+            String msg = UserTemplate.render(config("message", "workflow step for ${username}"), realm, user, Users.event(context), false);
             switch (config("level", "info").toLowerCase(Locale.ROOT)) {
                 case "warn" -> LOG.warn(msg);
                 case "debug" -> LOG.debug(msg);
