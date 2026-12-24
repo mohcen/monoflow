@@ -1,2 +1,3 @@
 io.github.mohcen.monoflow.event.UserEventTriggerFactory
 io.github.mohcen.monoflow.event.UserAdminEventTriggerFactory
+io.github.mohcen.monoflow.event.SignUpTriggerFactory
